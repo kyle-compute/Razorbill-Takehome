@@ -1,0 +1,32 @@
+FROM nvidia/cuda:12.2.0-runtime-ubuntu22.04
+
+# System deps
+RUN apt-get update && apt-get install -y \
+    python3 \
+    python3-pip \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install uv
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ENV PATH="/root/.local/bin:$PATH"
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements and install
+COPY database_create/requirements.txt /app/requirements.txt
+RUN pip3 install --no-cache-dir -r requirements.txt
+
+# Copy ingestion code
+COPY database_create/ /app/database_create/
+COPY RAG/chunks/ /app/RAG/chunks/
+COPY .env /app/.env
+
+# Set Python path
+ENV PYTHONPATH=/app
+
+WORKDIR /app/database_create
+
+# Default command
+CMD ["python3", "run_ingest.py"]
